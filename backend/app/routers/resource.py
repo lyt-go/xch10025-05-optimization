@@ -91,8 +91,21 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
     return ActionResult(ok=True, message=f"{service.ENTITY}已登记", entry=entry)
 
 
+@router.get("/{module}/{entry_id}/basis")
+def issuance_basis(module: str, entry_id: int) -> dict[str, Any]:
+    """回查签发依据：签发时实际采用的巡护证据及其当前有效性。"""
+    service = require_service(module)
+    resolver = getattr(service, "issuance_basis", None)
+    if resolver is None:
+        raise HTTPException(status_code=404, detail=f"模块{module}不提供签发依据回查")
+    result = resolver(entry_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail=f"{service.ENTITY} {entry_id} 不存在或已归档")
+    return result
+
+
 @router.post("/{module}/{entry_id}/actions", response_model=ActionResult)
 def run_action(module: str, entry_id: int, payload: ActionPayload) -> ActionResult:
     service = require_service(module)
-    entry, message = service.run_action(entry_id, payload.action.strip())
+    entry, message = service.run_action(entry_id, payload.action.strip(), remark=payload.remark)
     return ActionResult(ok=entry is not None, message=message, entry=entry)

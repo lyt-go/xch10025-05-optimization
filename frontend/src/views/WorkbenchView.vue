@@ -146,6 +146,7 @@
 
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
+      <span v-if="noticeMessage" class="notice-text">{{ noticeMessage }}</span>
       <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
     </footer>
   </section>
@@ -156,11 +157,11 @@ import { availableRoles, useWorkbench } from '@/composables/useWorkbench'
 
 const props = defineProps<{ moduleKey: string }>()
 const {
-  meta, rows, total, errorMessage, filters, filterFields, showCreate, creating,
+  meta, rows, total, errorMessage, noticeMessage, filters, filterFields, showCreate, creating,
   createValues, createWarnings, expandedRow, currentRole, canCreate, crossRefs,
   stats, statusSummary, getRowRefs, toggleRowRefs, getAvailableActions,
   isWarnAction, isActionDisabled, onFieldChange, resetFilters, exportRows,
-  openCreate, submitCreate, runAction,
+  openCreate, submitCreate, runAction, reload,
 } = useWorkbench(() => props.moduleKey)
 </script>
 
@@ -249,4 +250,5 @@ const {
 .field-warn { color: #b45309; font-weight: normal; }
 .legend-item { margin-right: 12px; color: #94a3b8; font-size: 12px; }
 .legend-active { color: #1f2937; font-weight: 500; }
+.notice-text { color: #166534; }
 </style>

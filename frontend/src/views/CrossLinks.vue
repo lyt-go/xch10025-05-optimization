@@ -106,7 +106,7 @@ async function loadData() {
 
     // 构建上下游关系
     const mods = new Set<string>()
-    for (const l of data.links) mods.add(...l.nodes)
+    for (const l of data.links) l.nodes.forEach((n: string) => mods.add(n))
     const snapList: Snap[] = []
     for (const mod of mods) {
       const up: string[] = []

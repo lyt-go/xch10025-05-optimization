@@ -103,6 +103,7 @@ export function useWorkbench(moduleKey: () => string) {
   const rows = ref<EntryRow[]>([])
   const total = ref(0)
   const errorMessage = ref('')
+  const noticeMessage = ref('')
   const filters = ref<Record<string, string>>({})
   const filterFields = computed(() => meta.value.fields.slice(0, 3))
   const showCreate = ref(false)
@@ -169,7 +170,7 @@ export function useWorkbench(moduleKey: () => string) {
       const target = targets[action]
       if (!target) return false
       const targetIndex = meta.value.statuses.indexOf(target)
-      return targetIndex > currentIndex || action.includes('退回') || action.includes('重查') || action.includes('更新')
+      return targetIndex > currentIndex || action.includes('退回') || action.includes('重查') || action.includes('更新') || action.includes('补拍')
     })
   }
 
@@ -196,6 +197,7 @@ export function useWorkbench(moduleKey: () => string) {
   async function reload() {
     const current = ++requestNumber
     errorMessage.value = ''
+    noticeMessage.value = ''
     try {
       const payload = await listEntries(meta.value.key, filters.value)
       if (current !== requestNumber) return
@@ -248,10 +250,18 @@ export function useWorkbench(moduleKey: () => string) {
 
   async function runAction(action: string, row: EntryRow) {
     errorMessage.value = ''
+    noticeMessage.value = ''
+    let remark: string | undefined
+    if (action.includes('补拍')) {
+      const input = window.prompt('请输入原巡护记录编号（本条将改列为该记录的补拍，同一巡护事件合计只算一起）')
+      if (input === null) return
+      remark = input.trim()
+    }
     try {
-      const result = await applyAction(meta.value.key, Number(row.id), action)
+      const result = await applyAction(meta.value.key, Number(row.id), action, remark)
       if (!result.ok) throw new Error(result.message)
       await reload()
+      noticeMessage.value = result.message
     } catch (error) {
       errorMessage.value = error instanceof Error ? error.message : '操作失败'
     }
@@ -265,6 +275,7 @@ export function useWorkbench(moduleKey: () => string) {
     rows,
     total,
     errorMessage,
+    noticeMessage,
     filters,
     filterFields,
     showCreate,

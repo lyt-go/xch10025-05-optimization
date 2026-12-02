@@ -1,9 +1,13 @@
 """模块服务基类：共享查询、登记、动作和统计骨架；支持跨模块数据验证。"""
 from __future__ import annotations
 
+from contextvars import ContextVar
 from typing import Any
 
 from app.store import store
+
+# 当前动作请求携带的备注（如补拍更正时迟到的现场说明），按请求隔离。
+ACTION_REMARK: ContextVar[str | None] = ContextVar("workbench_action_remark", default=None)
 
 
 class BaseModuleService:
@@ -98,9 +102,20 @@ class BaseModuleService:
                     errors.append(f"{field_name}「{value}」状态为「{current_status}」，需要状态为「{allowed}」")
         return errors
 
-    def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
-        with store.edit(self.MODULE):
-            return self._run_action(entry_id, action)
+    def run_action(
+        self, entry_id: int, action: str, remark: str | None = None
+    ) -> tuple[dict[str, Any] | None, str]:
+        token = ACTION_REMARK.set(remark)
+        try:
+            with store.edit(self.MODULE):
+                return self._run_action(entry_id, action)
+        finally:
+            ACTION_REMARK.reset(token)
+
+    @staticmethod
+    def action_remark() -> str:
+        """读取本次动作请求携带的备注（没有则为空串）。"""
+        return (ACTION_REMARK.get() or "").strip()
 
     def _run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
         entry = store.find(self.MODULE, entry_id)
